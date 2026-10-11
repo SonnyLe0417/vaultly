@@ -20,7 +20,8 @@ export function createClient(url,key,options={}) {
    async createSignedUrl(){return {data:{signedUrl:'about:blank'}}}
  }}},from(){return {
    select(){return {eq(field,owner){const query={order(){return query},async range(from,to){return {data:state.records.filter(r=>r.user_id===owner).slice(from,to+1)}}};return query}}},
-   async insert(row){if(state.failInsert)return {error:new Error('save failed')}; state.records.push({...row,id:'receipt-'+state.records.length});return {}}
+   async insert(row){if(state.failInsert)return {error:new Error('save failed')}; state.records.push({...row,id:'receipt-'+state.records.length});return {}},
+   update(changes){const filters={};const query={eq(key,value){filters[key]=value;return query},async select(){if(state.failInsert)return {error:new Error('update failed')};const rows=state.records.filter(row=>row.id===filters.id&&row.user_id===filters.user_id&&row.user_id===token);rows.forEach(row=>Object.assign(row,changes));return {data:rows.map(row=>({id:row.id}))}}};return query}
  }}};
 }`;
 async function main() {
@@ -34,8 +35,8 @@ async function main() {
   let scenario = 'success', delay = 0;
   await page.route('**/api/receipts/scan', async route => {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    const draft = {merchant:'Synthetic Store 1',item:'Headphones\nUSB Cable',total:'24.50',tax:'1.50',savings:'2.00',purchased_on:'2026-09-01',currency:'USD',warnings:[]};
-    if (scenario==='currency') {draft.total=draft.tax=draft.savings=null;draft.currency='CAD';draft.warnings=['non_usd'];}
+    const draft = {merchant:'Synthetic Store 1',item:'Headphones\nUSB Cable',total:'24.50',tax:'1.50',savings:'2.00',purchased_on:'2026-09-01',currency:'USD',warnings:[],category:'Electronics',line_items:[{name:'Headphones',quantity:'2',unit_price:'10.00',line_total:'20.00'},{name:'USB Cable',quantity:null,unit_price:null,line_total:null}]};
+    if (scenario==='currency') {draft.total=draft.tax=draft.savings=null;draft.line_items.forEach(item=>{item.unit_price=null;item.line_total=null});draft.currency='CAD';draft.warnings=['non_usd'];}
     try { await route.fulfill({status:scenario==='error'?504:200,json:scenario==='error'?{error:{code:'timeout',message:'The scan timed out. Retry or enter details manually.'}}:{draft,remaining:9}}); }
     catch { /* canceled browser requests intentionally discard their result */ }
   });
@@ -67,6 +68,9 @@ async function main() {
     assert.equal(await page.locator('[name=amount]').inputValue(),'24.50');
     assert.equal(await page.locator('[name=tax_amount]').inputValue(),'1.50');
     assert.equal(await page.locator('[name=savings_amount]').inputValue(),'2.00');
+    assert.equal(await page.locator('[name=category]').inputValue(),'Electronics');
+    assert.equal(await page.locator('[data-item-price]').first().inputValue(),'10.00');
+    await page.locator('[name=return_by]').fill('2026-10-15');
     await page.locator('[name=tax_amount]').fill('30.00');
     assert.equal(await page.locator('[name=tax_amount]').evaluate(el=>el.checkValidity()),false);
     await page.locator('[name=tax_amount]').fill('1.25');
@@ -93,7 +97,8 @@ async function main() {
     assert.equal(await card.locator('.receipt-total').textContent(),'$24.50');
     await card.locator('summary').click();
     assert.equal(await card.evaluate(el=>el.open),true);
-    assert.deepEqual(await card.locator('li').allTextContents(),['Headphones','USB Cable']);
+    assert.deepEqual(await card.locator('li>span').allTextContents(),['Headphones','USB Cable']);
+    assert.ok((await card.locator('li').first().textContent()).includes('$20.00 item total'));
     assert.equal(await card.getByRole('button',{name:'View receipt'}).isVisible(),true);
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
     await page.locator('.collection').screenshot({path:path.join(__dirname,'..','output','receipt-expanded.png')});
@@ -102,6 +107,30 @@ async function main() {
     await page.locator('#search').fill('USB');assert.equal(await page.locator('.receipt-card').count(),1);
     await page.locator('#search').fill('missing product');assert.equal(await page.locator('.receipt-card').count(),0);
     await page.locator('#search').fill('');
+    await page.locator('.receipt-summary').click();
+    const uploadsBefore=await page.evaluate(()=>window.__test.uploads.length);
+    await page.getByRole('button',{name:'Edit details',exact:true}).click();
+    assert.equal(await page.locator('[name=merchant]').inputValue(),'Corrected Store');
+    assert.equal(await page.locator('[name=return_by]').inputValue(),'2026-10-15');
+    await page.locator('[name=merchant]').fill('Edited Store');
+    await page.locator('[name=category]').selectOption('Home');
+    await page.locator('[name=item]').fill('');
+    await page.locator('[data-item-quantity]').first().fill('3');
+    await page.evaluate(()=>window.__emit('TOKEN_REFRESHED'));
+    assert.equal(await page.locator('[data-item-quantity]').first().inputValue(),'3');
+    await page.evaluate(()=>window.__test.failInsert=true);
+    await page.locator('#saveReceipt').click();
+    await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('could not be saved'));
+    assert.equal(await page.locator('[name=merchant]').inputValue(),'Edited Store');
+    await page.evaluate(()=>window.__test.failInsert=false);
+    await page.locator('#saveReceipt').click();await page.waitForFunction(()=>!document.querySelector('#save'));
+    assert.equal(await page.evaluate(()=>window.__test.records.length),1);
+    assert.equal(await page.evaluate(()=>window.__test.uploads.length),uploadsBefore);
+    assert.equal(await page.evaluate(()=>window.__test.records[0].category),'Home');
+    assert.equal(await page.evaluate(()=>window.__test.records[0].item),'Headphones\nUSB Cable');
+    assert.equal(await page.evaluate(()=>window.__test.records[0].line_items[0].quantity),'3');
+    await page.locator('.receipt-summary').click();
+    await page.locator('.collection').screenshot({path:path.join(__dirname,'..','output','receipt-features.png')});
     await page.locator('#add').click();
     await page.locator('[name=file]').setInputFiles(path.join(__dirname,'..','fixtures','receipt-04.pdf'));
     assert.equal(await page.locator('#receiptPreview a').count(),1);
@@ -110,6 +139,7 @@ async function main() {
     assert.equal(await page.locator('[name=amount]').inputValue(),'');
     assert.equal(await page.locator('[name=tax_amount]').inputValue(),'');
     assert.equal(await page.locator('[name=savings_amount]').inputValue(),'');
+    assert.equal(await page.locator('[data-item-total]').first().inputValue(),'');
     await page.locator('[name=amount]').fill('17.00');
     assert.equal(await page.locator('[name=usd_confirmed]').evaluate(el=>el.required),true);
     scenario='error';await page.locator('#scanReceipt').click();
@@ -149,6 +179,12 @@ async function main() {
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     await page.locator('.upload-panel').screenshot({path:path.join(__dirname,'..','output','premium-upload-mobile.png')});
     await page.locator('[name=file]').setInputFiles(image);
+    await page.locator('#addItem').click();
+    await page.locator('[data-item-name]').fill('Mobile test item');
+    await page.locator('[data-item-quantity]').fill('2');
+    await page.locator('[data-item-price]').fill('3.50');
+    await page.locator('[data-item-total]').fill('7.00');
+    await page.locator('.item-editor').screenshot({path:path.join(__dirname,'..','output','mobile-item-editor.png')});
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
     await page.screenshot({path:path.join(__dirname,'..','output','mobile-review.png'),fullPage:true});

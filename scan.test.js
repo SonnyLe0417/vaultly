@@ -6,7 +6,7 @@ const { createServer } = require('./server');
 const { validateFile, validateDraft, responseRequest, draftFromResponse } = require('./scan-core');
 const owner = '00000000-0000-4000-8000-000000000001';
 const config = { apiKey: 'fake-key', supabaseSecret: 'fake-secret', betaUsers: [owner], scanEnabled: true, model: 'gpt-6-luna' };
-const draft = { merchant: 'Test Store', item: 'Headphones', total: '12.50', tax: '0.50', savings: '2.00', purchased_on: '2026-10-10', currency: 'USD', warnings: [] };
+const draft = { merchant: 'Test Store', item: 'Headphones', total: '12.50', tax: '0.50', savings: '2.00', purchased_on: '2026-10-10', currency: 'USD', warnings: [],category:'Electronics',line_items:[{name:'Headphones',quantity:'2',unit_price:'6.00',line_total:'12.00'}] };
 async function png() { return sharp({ create: { width: 100, height: 100, channels: 3, background: 'white' } }).png().toBuffer(); }
 const completed = value => ({ status: 'completed', output_text: JSON.stringify(value), usage: { input_tokens: 100, output_tokens: 40 } });
 
@@ -44,6 +44,10 @@ test('structured draft validation does not invent dates, totals, currencies, or 
   assert.equal(validateDraft({ ...draft, savings: '2.123' }).savings, null);
   assert.equal(validateDraft({ ...draft, currency: 'CAD' }).tax, null);
   assert.equal(validateDraft({ ...draft, currency: 'CAD' }).savings, null);
+  assert.equal(validateDraft({ ...draft, currency: 'CAD' }).line_items[0].unit_price,null);
+  assert.equal(validateDraft({...draft,line_items:[{name:'Item',quantity:'0',unit_price:'-1.00',line_total:null}]}).line_items[0].quantity,null);
+  assert.throws(()=>validateDraft({...draft,category:'Made up'}));
+  assert.throws(()=>validateDraft({...draft,line_items:[{name:'Item',quantity:null,unit_price:null,line_total:null,extra:true}]}));
   assert.equal(validateDraft({ ...draft, warnings: ['missing_tax'] }).tax, null);
   assert.equal(validateDraft({ ...draft, tax: '0.00', savings: '0.00' }).tax, '0.00');
   assert.ok(validateDraft({ ...draft, tax: null }).warnings.includes('missing_tax'));

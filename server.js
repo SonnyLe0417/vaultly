@@ -9,6 +9,7 @@ const assets = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/receipt-editor.js', ['receipt-editor.js', 'text/javascript; charset=utf-8']],
   ['/money.mjs', ['money.mjs', 'text/javascript; charset=utf-8']],
+  ['/receipt-details.mjs', ['receipt-details.mjs', 'text/javascript; charset=utf-8']],
   ['/styles.css', ['styles.css', 'text/css; charset=utf-8']]
 ]);
 function createServer(options = {}) {
