@@ -9,7 +9,6 @@ function loadConfig() {
     supabaseUrl: process.env.SUPABASE_URL || 'https://tmhqnurgdlanqicfclvq.supabase.co',
     publishableKey: process.env.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_yBiBlVtPnUWGC2Ruyh_Mcg_nk3CORqF',
     supabaseSecret: process.env.SUPABASE_SECRET_KEY?.trim() || '',
-    betaUsers: (process.env.BETA_SCAN_USER_IDS || '').split(',').map(id => id.trim()).filter(Boolean),
     scanEnabled: process.env.SCAN_ENABLED === 'true'
   };
 }

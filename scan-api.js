@@ -58,7 +58,6 @@ function createScanHandler(config, dependencies) {
       const token = request.headers.authorization?.match(/^Bearer ([^\s]+)$/)?.[1];
       if (!token) throw new ScanError('authentication', 401, 'Log in before scanning.');
       const owner = await deps.verify(token);
-      if (!config.betaUsers.includes(owner)) throw new ScanError('beta_access', 403, 'Scanning is available to invited beta accounts. You can enter details manually.');
       if (!config.scanEnabled || !config.apiKey || !config.supabaseSecret || config.model !== 'gpt-6-luna') throw new ScanError('unavailable', 503, 'Scanning is unavailable. Enter details manually for now.');
       const upload = await readReceipt(request);
       const file = await validateFile(upload.bytes, upload.declaredMime);

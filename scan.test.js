@@ -5,7 +5,7 @@ const { PDFDocument } = require('pdf-lib');
 const { createServer } = require('./server');
 const { validateFile, validateDraft, responseRequest, draftFromResponse } = require('./scan-core');
 const owner = '00000000-0000-4000-8000-000000000001';
-const config = { apiKey: 'fake-key', supabaseSecret: 'fake-secret', betaUsers: [owner], scanEnabled: true, model: 'gpt-6-luna' };
+const config = { apiKey: 'fake-key', supabaseSecret: 'fake-secret', scanEnabled: true, model: 'gpt-6-luna' };
 const draft = { merchant: 'Test Store', item: 'Headphones', total: '12.50', tax: '0.50', savings: '2.00', purchased_on: '2026-10-10', currency: 'USD', warnings: [],category:'Electronics',line_items:[{name:'Headphones',quantity:'2',unit_price:'6.00',line_total:'12.00'}] };
 async function png() { return sharp({ create: { width: 100, height: 100, channels: 3, background: 'white' } }).png().toBuffer(); }
 const completed = value => ({ status: 'completed', output_text: JSON.stringify(value), usage: { input_tokens: 100, output_tokens: 40 } });
@@ -65,7 +65,7 @@ test('scan endpoint verifies identity before reading or reserving, and never acc
   const outcomes = [];
   const deps = {
     verify: async token => { if (token === 'expired' || token === 'forged') throw Object.assign(new (require('./scan-core').ScanError)('authentication', 401, 'Log in again.')); return token === 'other' ? 'other-user' : owner; },
-    reserve: async id => { assert.equal(id, owner); reservations++; return { remaining: 9 }; },
+    reserve: async id => { assert.ok([owner, 'other-user'].includes(id)); reservations++; return { remaining: 9 }; },
     finish: async (_, outcome) => outcomes.push(outcome),
     extract: async () => { calls++; return completed(draft); }, log: () => {}
   };
@@ -80,15 +80,16 @@ test('scan endpoint verifies identity before reading or reserving, and never acc
   try {
     const image = await png();
     for (const token of ['', 'expired', 'forged']) assert.equal((await send(token, image)).status, 401);
-    assert.equal((await send('other', image)).status, 403);
-    assert.equal(reservations, 0);
+    const otherResponse = await send('other', image);
+    assert.equal(otherResponse.status, 200);
+    assert.equal(reservations, 1);
     assert.equal((await send('valid', Buffer.from('broken'))).status, 422);
     assert.equal((await send('valid', image, true)).status, 400);
     assert.equal((await send('valid', Buffer.alloc(10485761))).status, 413);
-    assert.equal(calls, 0);
+    assert.equal(calls, 1);
     const response = await send('valid', image);
     assert.equal(response.status, 200); assert.deepEqual((await response.json()).draft, draft);
-    assert.equal(calls, 1); assert.equal(outcomes[0].submitted, true);
+    assert.equal(calls, 2); assert.equal(reservations, 2); assert.equal(outcomes[0].submitted, true);
     deps.extract = async () => { throw Object.assign(new Error('SECRET provider message'), { name: 'APIConnectionTimeoutError' }); };
     const timeout = await send('valid', image); assert.equal(timeout.status, 504);
     assert.equal((await timeout.text()).includes('SECRET'), false);

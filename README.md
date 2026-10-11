@@ -6,13 +6,13 @@ Vaultly stores private receipts and user-entered warranty dates. Its optional GP
 
 Requires Node.js 24.14.1. Run `npm ci`, then `npm start` and open http://localhost:3000. Authentication and receipt storage use Supabase project `tmhqnurgdlanqicfclvq`. The browser uses only its publishable key. The server uses a separate Supabase secret exclusively for scan quota functions.
 
-The server reads `.env.local`; existing process environment variables take precedence. `.env.example` lists supported variables. Set `SCAN_ENABLED=true`, add eligible account UUIDs to `BETA_SCAN_USER_IDS`, and supply `OPENAI_API_KEY` and `SUPABASE_SECRET_KEY` privately. Never commit or paste secrets in chat. The separate hosted OpenAI key is staged in ignored `.env.beta.local`; the app does not load that file automatically. Both setup keys were created with three-day lifetimes, so verify access before testing or deployment and rotate through the secure Platform setup flow.
+The server reads `.env.local`; existing process environment variables take precedence. `.env.example` lists supported variables. Set `SCAN_ENABLED=true` and supply `OPENAI_API_KEY` and `SUPABASE_SECRET_KEY` privately. Any verified, non-anonymous account can scan while scanning is enabled. Never commit or paste secrets in chat. The separate hosted OpenAI key is staged in ignored `.env.beta.local`; the app does not load that file automatically. Both setup keys were created with three-day lifetimes, so verify access before testing or deployment and rotate through the secure Platform setup flow.
 
 Manual receipt entry remains available when scanning is disabled, keys are missing, quota storage is unavailable, or a scan fails. Clicking Scan sends the selected file to OpenAI. `store:false` disables response storage but is not a promise that all provider retention is eliminated.
 
 ## Scanning contract
 
-`POST /api/receipts/scan` requires `Authorization: Bearer <Supabase access token>` and multipart form data containing exactly one `file`. It accepts JPEG, PNG, WebP, and unencrypted PDFs up to 10 MB; images are limited to 20 megapixels and PDFs to three pages. User identity is verified by Supabase Auth, and only allowlisted account IDs can scan.
+`POST /api/receipts/scan` requires `Authorization: Bearer <Supabase access token>` and multipart form data containing exactly one `file`. It accepts JPEG, PNG, WebP, and unencrypted PDFs up to 10 MB; images are limited to 20 megapixels and PDFs to three pages. User identity is verified by Supabase Auth; every verified, non-anonymous account is eligible, subject to the shared quotas.
 
 The JSON success response contains `draft` (merchant, item, total, tax, savings, purchased_on, currency, category, line_items, warnings), `remaining`, `reset_at`, and `request_id`. Each line item has a name and nullable quantity, unit_price, and line_total. Uncertain fields are null. Currency outside confirmed USD clears all monetary suggestions and requires manual USD confirmation. Error responses contain a sanitized `error.code`, `error.message`, and request ID, with reset metadata for quotas. Warranty and return dates are user-confirmed. Receipt bytes and drafts are never stored by the scan endpoint.
 
@@ -52,7 +52,7 @@ The synthetic gate requires 95% exact accuracy on clearly readable merchant, tot
 
 The private source repository is https://github.com/SonnyLe0417/vaultly. `render.yaml` provisions a free Node web service with `npm ci && npm test`, `npm start`, Node 24.14.1, and `/healthz`. The service binds `0.0.0.0:$PORT`. Auto-deploy is off and scanning starts disabled.
 
-Connect Render to the private GitHub repository, deploy the Blueprint, and supply the separate hosted OpenAI key, Supabase server secret, and the authorized beta account IDs via Render environment secrets. Set `SCAN_ENABLED=true` only when release checks pass. Never put secrets in the Blueprint. In Supabase Authentication URL Configuration, use the deployed HTTPS Site URL and allow both the deployed origin and localhost callbacks. The first free-tier request after 15 idle minutes may take about a minute to wake the service; show this expectation to beta testers.
+Connect Render to the private GitHub repository, deploy the Blueprint, and supply the separate hosted OpenAI key and Supabase server secret via Render environment secrets. Set `SCAN_ENABLED=true` to allow all verified accounts to scan. Never put secrets in the Blueprint. In Supabase Authentication URL Configuration, use the deployed HTTPS Site URL and allow both the deployed origin and localhost callbacks. The first free-tier request after 15 idle minutes may take about a minute to wake the service; show this expectation to testers.
 
 The configured beta service is https://vaultly-wnsq.onrender.com. Supabase allows this origin and http://localhost:3000. Hosted release checks must still pass before inviting testers.
 
