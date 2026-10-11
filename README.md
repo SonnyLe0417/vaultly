@@ -18,9 +18,15 @@ The JSON success response contains `draft` (merchant, item, total, purchased_on,
 
 The additive migration in `supabase/migrations` creates server-only quota tables/functions without changing receipt storage or ownership policies. Limits are 10 submitted scans per user and 100 app-wide per UTC day, one active scan per user, and three app-wide. Leases expire after 90 seconds. Requests invalidated before OpenAI submission are released; submitted failures count. A server crash between reservation and submission conservatively retains a count until the next day. Quota reservations are serialized through a PostgreSQL advisory transaction lock. No fallback to memory limits is allowed.
 
+## Spending, tax, and savings
+
+The overview calculates total USD spending (final amounts, tax included), receipt count, recorded sales tax, recorded discounts/coupons, spending this month, and a breakdown by purchase month. Decimal amounts are summed in integer cents. Receipt loading is paginated so totals include every saved receipt in the signed-in account.
+
+Luna suggests clearly printed tax and discount savings in addition to the final total. Review/edit these optional fields before saving. Tax is included in the final amount; savings are already applied, so neither is added to or subtracted from spending again. Tax cannot exceed the total. Foreign/uncertain currency clears all suggested monetary fields. Missing tax/savings remain null, including on older receipts; enter zero only when confirmed. Each summary shows how many receipts have recorded tax/savings, rather than presenting missing values as zero. These figures summarize receipt amounts; they do not calculate tax obligations or deductions.
+
 ## Verification
 
-- `npm test`: server, validation, authenticated routing, secret-file access, and error-handling tests with mocked upstream services.
+- `npm test`: currency aggregation, server validation, authenticated routing, secret-file access, and error-handling tests with mocked upstream services.
 - `npm run test:browser`: headless Edge checks of the real app with mocked auth/storage and scanning. Requires Microsoft Edge; these tests use synthetic receipts and do not touch user data.
 - `npm run check:openai`: authentication and configured model visibility without inference.
 - `npm run fixtures`: generates 20 labeled synthetic images and PDFs.

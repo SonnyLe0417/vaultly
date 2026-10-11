@@ -1,12 +1,14 @@
 {
   "model": "gpt-6-luna",
+  "schema_version": 2,
   "fixtures": 20,
-  "calls": 21,
-  "input_tokens": 18576,
-  "output_tokens": 1294,
-  "estimated_known_cost": 0.0025045999999999996,
-  "estimated_cost_with_failed_call_reservation": 0.02250460000000001,
+  "calls": 43,
+  "input_tokens": 43970,
+  "output_tokens": 3620,
+  "estimated_known_cost": 0.006207,
+  "estimated_cost_with_failed_call_reservation": 0.046207000000000054,
   "accuracy": 1,
   "passed": true,
-  "notes": "Synthetic fixtures only. One failed provider request has unknown actual usage; its 0.02 USD estimate remains reserved."
+  "financial_fields_passed": true,
+  "notes": "Synthetic fixtures plus one hosted verification scan. Two failed provider requests have unknown usage; their 0.02 USD estimates remain reserved."
 }

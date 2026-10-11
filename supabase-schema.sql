@@ -1,6 +1,8 @@
 create table public.receipts (
 id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users(id) on delete cascade,
 merchant text not null, item text not null, amount numeric(12,2) not null check(amount >= 0),
+tax_amount numeric(12,2) check(tax_amount >= 0 and tax_amount <= amount),
+savings_amount numeric(12,2) check(savings_amount >= 0),
 purchased_on date not null, warranty_ends date, file_path text not null,
 created_at timestamptz not null default now());
 create index receipts_user_id_idx on public.receipts(user_id);

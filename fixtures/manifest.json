@@ -5,6 +5,8 @@
     "expected": {
       "merchant": "Synthetic Store 1",
       "total": "24.50",
+      "tax": "1.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-01",
       "currency": "USD"
     },
@@ -20,6 +22,8 @@
     "expected": {
       "merchant": "Synthetic Store 2",
       "total": "25.50",
+      "tax": "2.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-02",
       "currency": "USD"
     },
@@ -35,6 +39,8 @@
     "expected": {
       "merchant": "Synthetic Store 3",
       "total": "26.50",
+      "tax": "3.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-03",
       "currency": "USD"
     },
@@ -50,6 +56,8 @@
     "expected": {
       "merchant": "Synthetic Store 4",
       "total": "27.50",
+      "tax": "4.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-04",
       "currency": "USD"
     },
@@ -65,6 +73,8 @@
     "expected": {
       "merchant": "Synthetic Store 5",
       "total": "28.50",
+      "tax": "5.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-05",
       "currency": "USD"
     },
@@ -80,6 +90,8 @@
     "expected": {
       "merchant": "Synthetic Store 6",
       "total": "29.50",
+      "tax": "6.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-06",
       "currency": "USD"
     },
@@ -95,6 +107,8 @@
     "expected": {
       "merchant": "Synthetic Store 7",
       "total": "30.50",
+      "tax": "7.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-07",
       "currency": "USD"
     },
@@ -110,6 +124,8 @@
     "expected": {
       "merchant": "Synthetic Store 8",
       "total": "31.50",
+      "tax": "8.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-08",
       "currency": "USD"
     },
@@ -125,6 +141,8 @@
     "expected": {
       "merchant": "Synthetic Store 9",
       "total": "32.50",
+      "tax": "9.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-09",
       "currency": "USD"
     },
@@ -140,6 +158,8 @@
     "expected": {
       "merchant": "Synthetic Store 10",
       "total": "33.50",
+      "tax": "10.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-10",
       "currency": "USD"
     },
@@ -155,6 +175,8 @@
     "expected": {
       "merchant": "Synthetic Store 11",
       "total": "34.50",
+      "tax": null,
+      "savings": "2.00",
       "purchased_on": "2026-09-11",
       "currency": "USD"
     },
@@ -170,6 +192,8 @@
     "expected": {
       "merchant": "Synthetic Store 12",
       "total": "35.50",
+      "tax": "12.50",
+      "savings": "2.00",
       "purchased_on": "2026-09-12",
       "currency": "USD"
     },
@@ -185,6 +209,8 @@
     "expected": {
       "merchant": "Synthetic Store 13",
       "total": "36.50",
+      "tax": "13.50",
+      "savings": "2.00",
       "purchased_on": null,
       "currency": "USD"
     },
@@ -200,6 +226,8 @@
     "expected": {
       "merchant": "Synthetic Store 14",
       "total": "37.50",
+      "tax": "14.50",
+      "savings": "2.00",
       "purchased_on": null,
       "currency": "USD"
     },
@@ -215,6 +243,8 @@
     "expected": {
       "merchant": "Synthetic Store 15",
       "total": "38.50",
+      "tax": "15.50",
+      "savings": "2.00",
       "purchased_on": null,
       "currency": "USD"
     },
@@ -230,6 +260,8 @@
     "expected": {
       "merchant": "Synthetic Store 16",
       "total": "39.50",
+      "tax": "16.50",
+      "savings": "2.00",
       "purchased_on": null,
       "currency": "USD"
     },
@@ -245,6 +277,8 @@
     "expected": {
       "merchant": "Synthetic Store 17",
       "total": null,
+      "tax": null,
+      "savings": null,
       "purchased_on": "2026-09-17",
       "currency": "CAD"
     },
@@ -260,6 +294,8 @@
     "expected": {
       "merchant": "Synthetic Store 18",
       "total": null,
+      "tax": null,
+      "savings": null,
       "purchased_on": "2026-09-18",
       "currency": "EUR"
     },
@@ -275,6 +311,8 @@
     "expected": {
       "merchant": null,
       "total": null,
+      "tax": null,
+      "savings": null,
       "purchased_on": null,
       "currency": null
     },
@@ -287,6 +325,8 @@
     "expected": {
       "merchant": null,
       "total": null,
+      "tax": null,
+      "savings": null,
       "purchased_on": null,
       "currency": null
     },

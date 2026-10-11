@@ -20,7 +20,7 @@ async function main() {
     if (i === 16 || i === 17) { currency = i === 16 ? 'CAD' : 'EUR'; warning = 'non_usd'; }
     let lines = [merchant, 'RECEIPT', `Purchase date: ${dateText}`, `Currency: ${currency}`,
       'Headphones       20.00', 'USB Cable         5.00', 'Subtotal         25.00',
-      'Discount         -2.00', `Tax and fees      ${(Number(total) - 23).toFixed(2)}`,
+      'Discount         -2.00', `${i === 10 ? 'Tax and fees' : 'Sales tax'}      ${(Number(total) - 23).toFixed(2)}`,
       `FINAL TOTAL ${currency} ${total}`, `Cash tendered ${currency} 100.00`,
       `Change ${currency} ${(100 - Number(total)).toFixed(2)}`, 'Thank you'];
     if (i < 12) lines.splice(2, 0, 'Location: United States');
@@ -42,6 +42,8 @@ async function main() {
     const unreadable = i >= 18;
     manifest.push({ filename, mime: { png: 'image/png', jpg: 'image/jpeg', webp: 'image/webp', pdf: 'application/pdf' }[format],
       expected: { merchant: unreadable ? null : merchant, total: unreadable || currency !== 'USD' ? null : total,
+        tax: unreadable || currency !== 'USD' || i === 10 ? null : (Number(total) - 23).toFixed(2),
+        savings: unreadable || currency !== 'USD' ? null : '2.00',
         purchased_on: unreadable ? null : expectedDate, currency: unreadable ? null : currency },
       items: unreadable ? [] : ['Headphones', 'USB Cable'], warning: unreadable ? 'unreadable' : warning });
   }

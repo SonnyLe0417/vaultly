@@ -1,4 +1,7 @@
+import { cents, formatMoney } from './money.mjs';
 const warningText = {
+  missing_tax: 'Tax was not readable; enter it if known, or leave it blank.',
+  missing_savings: 'Discount savings were not readable; enter them if known, or leave them blank.',
   missing_merchant: 'Confirm the merchant.', missing_item: 'Add an item summary.',
   missing_total: 'Confirm the final total.', missing_date: 'Confirm the purchase date.',
   ambiguous_date: 'The date is ambiguous; enter the correct date.',
@@ -19,9 +22,12 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
         <label>Merchant<input name="merchant" maxlength="200" required></label>
         <label>Item summary<input name="item" maxlength="200" required></label>
         <label>Final amount (USD)<input name="amount" type="number" min="0" max="9999999999.99" step="0.01" required></label>
+        <label>Tax included in final amount (USD, optional)<input name="tax_amount" type="number" min="0" max="9999999999.99" step="0.01"><small>Leave blank if unknown. Enter 0 only when confirmed tax-free.</small></label>
+        <label>Discounts / coupons saved (USD, optional)<input name="savings_amount" type="number" min="0" max="9999999999.99" step="0.01"><small>Use the receipt's stated savings; don't subtract this from the final amount again.</small></label>
         <label>Purchase date<input name="purchased_on" type="date" required></label>
         <label>Warranty end date (optional, entered by you)<input name="warranty_ends" type="date"></label>
       </div>
+      <p id="moneyReview" class="money-review" aria-live="polite"></p>
       <label id="usdConfirmation" class="confirmation hidden"><input name="usd_confirmed" type="checkbox">I confirm the amount I entered is in USD.</label>
       <div class="vault-actions"><button id="saveReceipt" class="add-button" type="submit">Save to my vault →</button><button id="cancel" class="filter-button" type="button">Cancel</button></div>
     </form></div>`;
@@ -31,6 +37,12 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
   const stopButton = form.querySelector('#stopScan'), scanStatus = form.querySelector('#scanStatus');
   let file = null, previewUrl, controller, version = 0, destroyed = false, scanning = false, saving = false, needsUsd = false;
   const current = () => !destroyed && form.isConnected && getUser()?.id === owner;
+  function reviewMoney() {
+    const total = cents(fields.amount.value), tax = cents(fields.tax_amount.value);
+    fields.tax_amount.setCustomValidity(tax !== null && total !== null && tax > total ? 'Tax cannot exceed the final amount.' : '');
+    form.querySelector('#moneyReview').textContent = total === null ? '' : `Final spending: ${formatMoney(total)}${tax === null ? ' · tax unknown' : ` · includes ${formatMoney(tax)} tax`}.`;
+  }
+  for (const name of ['amount', 'tax_amount', 'savings_amount']) fields[name].addEventListener('input', reviewMoney);
   function controls() {
     scanButton.disabled = !file || scanning || saving;
     saveButton.disabled = scanning || saving;
@@ -56,7 +68,8 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     file = fields.file.files[0] || null;
     scanStatus.textContent = '';
-    for (const name of ['merchant', 'item', 'amount', 'purchased_on', 'warranty_ends']) fields[name].value = '';
+    for (const name of ['merchant', 'item', 'amount', 'tax_amount', 'savings_amount', 'purchased_on', 'warranty_ends']) fields[name].value = '';
+    reviewMoney();
     currencyConfirmation(false);
     const preview = form.querySelector('#receiptPreview'); preview.replaceChildren();
     if (!file) { controls(); return; }
@@ -96,6 +109,8 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
       const draft = result.draft;
       fields.merchant.value = draft.merchant || ''; fields.item.value = draft.item || '';
       fields.amount.value = draft.total ?? ''; fields.purchased_on.value = draft.purchased_on || '';
+      fields.tax_amount.value = draft.tax ?? ''; fields.savings_amount.value = draft.savings ?? '';
+      reviewMoney();
       currencyConfirmation(draft.currency !== 'USD' || draft.warnings.some(w => ['non_usd', 'currency_unconfirmed'].includes(w)));
       const warnings = [...new Set(draft.warnings.map(w => warningText[w]).filter(Boolean))];
       scanStatus.textContent = `Review every suggested detail before saving. ${warnings.join(' ')} ${result.remaining} scans left today.`;
@@ -109,6 +124,7 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
   };
   form.onsubmit = async event => {
     event.preventDefault();
+    reviewMoney();
     if (!current() || scanning || saving || !file || !form.reportValidity()) return;
     if (needsUsd && !fields.usd_confirmed.checked) return;
     if (!fields.merchant.value.trim() || !fields.item.value.trim()) { setStatus('Enter a merchant and item summary.'); return; }
@@ -128,6 +144,8 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
       const insert = await client.from('receipts').insert({
         user_id: owner, merchant: values.get('merchant').trim(), item: values.get('item').trim(),
         amount: Number(values.get('amount')), purchased_on: values.get('purchased_on'),
+        tax_amount: values.get('tax_amount') === '' ? null : values.get('tax_amount'),
+        savings_amount: values.get('savings_amount') === '' ? null : values.get('savings_amount'),
         warranty_ends: values.get('warranty_ends') || null, file_path: path
       });
       if (insert.error) throw insert.error; saved = true;

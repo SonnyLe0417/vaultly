@@ -14,6 +14,9 @@ async function main() {
   const manifest = JSON.parse(fs.readFileSync(path.join(fixtureDir, 'manifest.json')));
   // Resume the same budget ledger across retries and process restarts.
   const report = fs.existsSync(reportPath) ? JSON.parse(fs.readFileSync(reportPath)) : { calls: 0, estimated_cost: 0, reserved_cost: 0, input_tokens: 0, output_tokens: 0, results: [] };
+  if (report.schema_version !== 2) {
+    report.previous_results = report.results; report.results = []; report.schema_version = 2;
+  }
   if (process.argv.includes('--retry-failed')) report.results = report.results.filter(r => r.error !== 'scan_failed');
   const persist = () => fs.writeFileSync(reportPath, JSON.stringify(report, null, 2) + '\n');
   for (const fixture of manifest) {
@@ -33,7 +36,7 @@ async function main() {
       report.estimated_cost += cost; report.reserved_cost += cost - 0.02;
     }
     const readable = fixture.warning !== 'unreadable';
-    const fields = ['merchant', 'total', 'purchased_on'];
+    const fields = ['merchant', 'total', 'purchased_on', 'tax', 'savings'];
     const fieldMatches = Object.fromEntries(fields.map(field => [field, draft?.[field] === fixture.expected[field]]));
     const warningPass = !fixture.warning || (fixture.warning === 'unreadable' ? errorCode === 'unreadable' : draft?.warnings.includes(fixture.warning) && (fixture.warning === 'non_usd' ? draft.total === null : draft.purchased_on === null));
     const itemsPass = !readable || fixture.items.every(item => draft?.item?.toLowerCase().includes(item.toLowerCase()));
@@ -49,7 +52,7 @@ async function main() {
     }
   }
   report.accuracy = checked ? correct / checked : 0;
-  report.passed = report.results.length === manifest.length && report.accuracy >= 0.95 && report.results.every(r => r.warningPass && r.itemsPass);
+  report.passed = report.results.length === manifest.length && report.accuracy >= 0.95 && report.results.every(r => r.warningPass && r.itemsPass && (!r.readable && r.error === 'unreadable' || r.fieldMatches.tax && r.fieldMatches.savings));
   persist();
   console.log(JSON.stringify({ calls: report.calls, input_tokens: report.input_tokens, output_tokens: report.output_tokens, estimated_cost: report.estimated_cost, accuracy: report.accuracy, release_gate_passed: report.passed }));
   process.exitCode = report.passed ? 0 : 1;

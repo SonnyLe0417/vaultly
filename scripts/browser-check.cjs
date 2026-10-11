@@ -19,7 +19,7 @@ export function createClient(url,key,options={}) {
    async remove(paths){state.removals.push(...paths);return {}},
    async createSignedUrl(){return {data:{signedUrl:'about:blank'}}}
  }}},from(){return {
-   select(){return {eq(field,owner){return {async order(){return {data:state.records.filter(r=>r.user_id===owner)}}}}}},
+   select(){return {eq(field,owner){const query={order(){return query},async range(from,to){return {data:state.records.filter(r=>r.user_id===owner).slice(from,to+1)}}};return query}}},
    async insert(row){if(state.failInsert)return {error:new Error('save failed')}; state.records.push({...row,id:'receipt-'+state.records.length});return {}}
  }}};
 }`;
@@ -34,8 +34,8 @@ async function main() {
   let scenario = 'success', delay = 0;
   await page.route('**/api/receipts/scan', async route => {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    const draft = {merchant:'Synthetic Store 1',item:'Headphones and USB Cable',total:'24.50',purchased_on:'2026-09-01',currency:'USD',warnings:[]};
-    if (scenario==='currency') {draft.total=null;draft.currency='CAD';draft.warnings=['non_usd'];}
+    const draft = {merchant:'Synthetic Store 1',item:'Headphones and USB Cable',total:'24.50',tax:'1.50',savings:'2.00',purchased_on:'2026-09-01',currency:'USD',warnings:[]};
+    if (scenario==='currency') {draft.total=draft.tax=draft.savings=null;draft.currency='CAD';draft.warnings=['non_usd'];}
     try { await route.fulfill({status:scenario==='error'?504:200,json:scenario==='error'?{error:{code:'timeout',message:'The scan timed out. Retry or enter details manually.'}}:{draft,remaining:9}}); }
     catch { /* canceled browser requests intentionally discard their result */ }
   });
@@ -48,6 +48,11 @@ async function main() {
     await page.locator('#scanReceipt').click();
     await page.waitForFunction(()=>document.querySelector('[name=merchant]').value==='Synthetic Store 1');
     assert.equal(await page.locator('[name=amount]').inputValue(),'24.50');
+    assert.equal(await page.locator('[name=tax_amount]').inputValue(),'1.50');
+    assert.equal(await page.locator('[name=savings_amount]').inputValue(),'2.00');
+    await page.locator('[name=tax_amount]').fill('30.00');
+    assert.equal(await page.locator('[name=tax_amount]').evaluate(el=>el.checkValidity()),false);
+    await page.locator('[name=tax_amount]').fill('1.25');
     assert.equal(await page.locator('[name=warranty_ends]').inputValue(),'2027-09-01');
     await page.locator('[name=merchant]').fill('Corrected Store');
     await page.evaluate(()=>window.__emit('TOKEN_REFRESHED'));
@@ -60,12 +65,18 @@ async function main() {
     await page.evaluate(()=>window.__test.failInsert=false);
     await page.locator('#saveReceipt').click(); await page.locator('#save').waitFor({state:'detached'});
     assert.equal(await page.evaluate(()=>window.__test.records.length),1);
+    assert.equal(await page.evaluate(()=>window.__test.records[0].tax_amount),'1.25');
+    assert.equal(await page.evaluate(()=>window.__test.records[0].savings_amount),'2.00');
+    assert.ok((await page.locator('.money-stats').innerText()).includes('$1.25'));
+    assert.ok((await page.locator('.money-table').innerText()).includes('September 2026'));
     await page.locator('#add').click();
     await page.locator('[name=file]').setInputFiles(path.join(__dirname,'..','fixtures','receipt-04.pdf'));
     assert.equal(await page.locator('#receiptPreview a').count(),1);
     scenario='currency';await page.locator('#scanReceipt').click();
     await page.locator('#usdConfirmation:not(.hidden)').waitFor();
     assert.equal(await page.locator('[name=amount]').inputValue(),'');
+    assert.equal(await page.locator('[name=tax_amount]').inputValue(),'');
+    assert.equal(await page.locator('[name=savings_amount]').inputValue(),'');
     await page.locator('[name=amount]').fill('17.00');
     assert.equal(await page.locator('[name=usd_confirmed]').evaluate(el=>el.required),true);
     scenario='error';await page.locator('#scanReceipt').click();
@@ -82,13 +93,26 @@ async function main() {
     await page.evaluate(()=>window.__emit('SIGNED_IN','owner-b'));
     await page.waitForTimeout(600);assert.equal(await page.locator('#save').count(),0);
     assert.equal(await page.locator('.receipt-card').count(),0);
+    await page.evaluate(()=>{
+      window.__test.records.push(...Array.from({length:501},(_,i)=>({id:'batch-'+i,user_id:'owner-b',merchant:'Bulk Store',item:'Item',amount:'1.00',tax_amount:null,savings_amount:'0.00',purchased_on:'2026-10-01'})));
+      window.__emit('SIGNED_IN','owner-a');
+    });
+    await page.waitForFunction(()=>document.querySelector('.account').textContent.includes('tester@example.com'));
+    await page.evaluate(()=>window.__emit('SIGNED_IN','owner-b'));
+    await page.waitForFunction(()=>document.querySelectorAll('.receipt-card').length===501);
+    assert.equal(await page.locator('.stat-card').filter({hasText:'TOTAL SPENT'}).locator('strong').textContent(),'$501.00');
+    assert.ok((await page.locator('.money-stats').innerText()).includes('0 of 501 receipts recorded · incomplete'));
+    await page.evaluate(()=>{window.__test.records=window.__test.records.filter(r=>r.user_id!=='owner-b');window.__emit('SIGNED_IN','owner-a')});
+    await page.waitForFunction(()=>document.querySelectorAll('.receipt-card').length===1);
+    await page.evaluate(()=>window.__emit('SIGNED_IN','owner-b'));
+    await page.waitForFunction(()=>document.querySelectorAll('.receipt-card').length===0);
     await page.setViewportSize({width:390,height:844});
     await page.locator('#add').click();await page.locator('[name=file]').setInputFiles(image);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
     await page.screenshot({path:path.join(__dirname,'..','output','mobile-review.png'),fullPage:true});
     assert.deepEqual(errors,[]);
-    console.log('Browser checks passed: editable review, unchanged warranty, token refresh, save cleanup/retry, PDF preview, currency confirmation, timeout/manual entry, cancellation, file/account changes, and mobile layout.');
+    console.log('Browser checks passed: editable tax/savings, complete spending pagination, unknown-value coverage, review, unchanged warranty, token refresh, save cleanup/retry, PDF preview, currency confirmation, timeout/manual entry, cancellation, file/account changes, and mobile layout.');
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
 main().catch(error=>{console.error(error.stack);process.exitCode=1});
