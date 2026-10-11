@@ -23,3 +23,9 @@ button:focus-visible,a:focus-visible,.receipt-summary:focus-visible{outline:3px 
 @media(max-width:760px){.vault-header h1{font-size:25px}.collection,.spending-panel,.upload-panel{padding:22px}.panel{border-radius:18px}.hero{padding:25px}.stat-card{padding:16px 12px}.stat-card p{font-size:10px}.stat-card small{font-size:8px}.receipt-card strong{font-size:14px}.receipt-summary h3{font-size:14px}.vault-form .receipt-picker{padding:18px;gap:12px;flex-wrap:wrap}.picker-icon{width:42px;height:48px}.picker-copy strong{font-size:14px}.picker-copy>span{font-size:11px}.picker-button{margin-left:54px;padding:10px 14px}.upload-panel h2{font-size:27px}.form-grid{gap:18px}.scan-notice{padding:12px 14px}.vault-form input,.vault-form textarea{font-size:16px}.receipt-details{padding-top:18px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media(max-width:760px){.vault-form .receipt-picker{display:grid;grid-template-columns:42px minmax(0,1fr)}.picker-button{grid-column:2;justify-self:start;margin-left:0}}
+
+/* Tab changes keep navigation steady while the new content settles into place. */
+@keyframes tab-arrive{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
+.tab-enter>.vault-header h1,.tab-enter>.hero,.tab-enter>.stats-grid,.tab-enter>.spending-panel,.tab-enter>.collection,.tab-enter>.footer-note{animation:tab-arrive 280ms cubic-bezier(.2,.7,.2,1) both}
+.tab-enter>.stats-grid{animation-delay:25ms}.tab-enter>.money-stats,.tab-enter>.spending-panel{animation-delay:45ms}.tab-enter>.collection{animation-delay:65ms}.tab-enter>.footer-note{animation-delay:85ms}
+@media(prefers-reduced-motion:reduce){.tab-enter>* , .tab-enter>.vault-header h1{animation:none!important}}

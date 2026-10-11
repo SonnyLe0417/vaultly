@@ -41,7 +41,19 @@ async function main() {
   });
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}`);
-    await page.locator('#add').waitFor(); await page.locator('#add').click();
+    await page.locator('#add').waitFor();
+    await page.locator('[data-view=receipts]').click();
+    assert.equal(await page.locator('[data-view=receipts]').getAttribute('aria-current'),'page');
+    assert.equal(await page.locator('.collection').evaluate(el=>getComputedStyle(el).animationName),'tab-arrive');
+    assert.equal(await page.locator('[data-view=receipts]').evaluate(el=>el===document.activeElement),true);
+    await page.locator('[data-view=warranties]').click();await page.locator('[data-view=dashboard]').click();
+    assert.equal(await page.locator('[data-view=dashboard]').getAttribute('aria-current'),'page');
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.locator('[data-view=receipts]').click();
+    assert.equal(await page.locator('.collection').evaluate(el=>getComputedStyle(el).animationName),'none');
+    await page.locator('[data-view=dashboard]').click();
+    await page.emulateMedia({reducedMotion:'no-preference'});
+    await page.locator('#add').click();
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
     await page.locator('.receipt-picker input').focus();
     assert.equal(await page.locator('.receipt-picker').evaluate(el=>el.matches(':focus-within')),true);
