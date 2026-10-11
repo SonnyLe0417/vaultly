@@ -94,7 +94,7 @@ a{color:var(--purple)}
  .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
  .hero{gap:12px;padding:24px}
  .hero h2{font-size:30px}
- .hero-art{width:130px;transform:scale(.68);transform-origin:center right;margin-right:0}
+ .hero-art{width:130px;transform:scale(.58);transform-origin:center right;margin-right:16px}
  .hero-art .spark{right:6px}
 }
 @media(max-width:420px){
