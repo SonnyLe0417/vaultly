@@ -96,3 +96,8 @@ a{color:var(--purple)}
  .hero h2{font-size:30px}
  .hero-art{width:130px;transform:scale(.68);transform-origin:center right;margin-right:-12px}
 }
+@media(max-width:420px){
+ .hero{min-height:0}
+ .hero h2{font-size:30px}
+ .hero-art{display:none}
+}
