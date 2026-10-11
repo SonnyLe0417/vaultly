@@ -1,0 +1,24 @@
+{
+  "date": "2026-10-11",
+  "migration": "20261011155115_vault_personalization",
+  "openai_calls": 0,
+  "unit_tests": "12 passed",
+  "browser_suites": ["receipt regression", "personalization"],
+  "verified": [
+    "Eight theme combinations and text contrast",
+    "System appearance, reduced motion and mobile layout",
+    "Save/cancel, drafts, token refresh and account switching",
+    "Optimistic revision conflicts and settings save failure",
+    "512x512 WebP avatar encoding, replacement, removal and failed-save cleanup",
+    "Category creation, rename, archive/restore and stable scan suggestion mapping",
+    "All nine dashboard blocks: ordering, hiding and reset",
+    "Separate return/warranty windows and calendar-day calculations",
+    "Database RLS: foreign preferences/categories/avatars inaccessible",
+    "Database validation: unique names, active-category limit, layout and avatar ownership",
+    "Database receipt category ownership and legacy compatibility",
+    "New-account initialization is idempotent"
+  ],
+  "database_test_writes": "All rolled back; no verification users or receipts retained",
+  "avatar_cleanup_retry": "Failed cleanup retries on settings reopen in the same session",
+  "advisors": "No new security findings; existing auth password warning and intentionally private quota policy notice unchanged"
+}

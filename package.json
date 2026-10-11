@@ -9,7 +9,7 @@
     "test": "node --test",
     "fixtures": "node scripts/create-fixtures.cjs",
     "evaluate:scans": "node scripts/evaluate-scans.cjs",
-    "test:browser": "node scripts/browser-check.cjs"
+    "test:browser": "node scripts/browser-check.cjs && node scripts/personalization-check.cjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.117.3",

@@ -5,20 +5,43 @@ const path = require('path');
 const { createServer } = require('../server');
 const mockSdk = `
 const state = window.__test;
+const builtins=['Groceries','Electronics','Clothing','Dining','Home','Health','Transport','Entertainment','Other'];
+function ensurePersonal(owner){
+ state.preferences ||= {};state.categories ||= {};
+ state.preferences[owner] ||= {user_id:owner,vault_name:'My personal vault',initials:'TE',avatar_kind:'initials',avatar_icon:'spark',avatar_path:null,accent:'violet',theme_mode:'system',return_days:30,warranty_days:30,revision:0};
+ state.categories[owner] ||= builtins.map((name,i)=>({id:'cat-'+owner+'-'+i,user_id:owner,name,builtin_key:name,color:'violet',icon:'spark',archived:false}));
+}
+function personalQuery(table,token){
+ let operation='select',changes,filters={};
+ const query={select(){return query},eq(key,value){filters[key]=value;return query},order(){return query},update(values){operation='update';changes=values;return query},insert(values){operation='insert';changes=values;return query},async maybeSingle(){const result=await run();return {data:result.data?.[0],error:result.error}},then(resolve,reject){return run().then(resolve,reject)}};
+ async function run(){
+  const owner=filters.user_id||changes?.user_id||state.owner;ensurePersonal(owner);
+  if(state.failSettings)return {error:{code:'unavailable'}};
+  const rows=table==='vault_preferences'?[state.preferences[owner]]:state.categories[owner];
+  if(operation==='update'){
+   const matches=rows.filter(row=>Object.entries(filters).every(([key,value])=>row[key]===value));
+   if(token!==owner)return {data:[]};
+   matches.forEach(row=>{Object.assign(row,changes);if(table==='vault_preferences')row.revision++;});return {data:structuredClone(matches)};
+  }
+  if(operation==='insert'){if(token!==owner)return {error:{code:'forbidden'}};const row={...changes,id:'new-cat-'+state.categories[owner].length,archived:false};rows.push(row);return {data:[structuredClone(row)]};}
+  return {data:structuredClone(rows)};
+ }
+ return query;
+}
 const session = () => state.owner ? {user:{id:state.owner,email:'tester@example.com'},access_token:state.owner} : null;
 export function createClient(url,key,options={}) {
  const token=options.global?.headers?.Authorization?.slice(7);
- return {auth:{
+ return {rpc:async()=>({}),auth:{
    onAuthStateChange(fn){ if(!token){window.__emit=(event,owner=state.owner)=>{state.owner=owner;fn(event,session())}; queueMicrotask(()=>fn('INITIAL_SESSION',session()));} },
    async getSession(){return {data:{session:session()}}},
    async signOut(){window.__emit('SIGNED_OUT',null);return {}},
    async signInWithPassword(){window.__emit('SIGNED_IN','owner-a');return {data:{session:session()}}},
    async signUp(){return {data:{session:session()}}}
- },storage:{from(){return {
-   async upload(filePath){state.uploads.push(filePath);return {}},
-   async remove(paths){state.removals.push(...paths);return {}},
-   async createSignedUrl(){return {data:{signedUrl:'about:blank'}}}
- }}},from(){return {
+ },storage:{from(table){if(table==='vault_preferences'||table==='user_categories')return personalQuery(table,token);return {
+   async upload(filePath,blob){if(state.uploadDelay)await new Promise(r=>setTimeout(r,state.uploadDelay));if(state.failUpload)return {error:{code:'upload_failed'}};state.uploads.push(filePath);if(table==='avatars'){state.avatarMeta||=[];const bitmap=await createImageBitmap(blob);state.avatarMeta.push({width:bitmap.width,height:bitmap.height,size:blob.size,type:blob.type});bitmap.close();}return {}},
+   async remove(paths){if(state.failCleanup)return {error:{code:'cleanup_failed'}};state.removals.push(...paths);return {}},
+   async createSignedUrl(){return {data:{signedUrl:table==='avatars'?'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><rect width="512" height="512" fill="%235948a6"/></svg>':'about:blank'}}}
+ }}},from(table){if(table==='vault_preferences'||table==='user_categories')return personalQuery(table,token);return {
    select(){return {eq(field,owner){const query={order(){return query},async range(from,to){return {data:state.records.filter(r=>r.user_id===owner).slice(from,to+1)}}};return query}}},
    async insert(row){if(state.failInsert)return {error:new Error('save failed')}; state.records.push({...row,id:'receipt-'+state.records.length});return {}},
    update(changes){const filters={};const query={eq(key,value){filters[key]=value;return query},async select(){if(state.failInsert)return {error:new Error('update failed')};const rows=state.records.filter(row=>row.id===filters.id&&row.user_id===filters.user_id&&row.user_id===token);rows.forEach(row=>Object.assign(row,changes));return {data:rows.map(row=>({id:row.id}))}}};return query}
@@ -68,7 +91,7 @@ async function main() {
     assert.equal(await page.locator('[name=amount]').inputValue(),'24.50');
     assert.equal(await page.locator('[name=tax_amount]').inputValue(),'1.50');
     assert.equal(await page.locator('[name=savings_amount]').inputValue(),'2.00');
-    assert.equal(await page.locator('[name=category]').inputValue(),'Electronics');
+    assert.equal(await page.locator('[name=category]').inputValue(),'cat-owner-a-1');
     assert.equal(await page.locator('[data-item-price]').first().inputValue(),'10.00');
     await page.locator('[name=return_by]').fill('2026-10-15');
     await page.locator('[name=tax_amount]').fill('30.00');
@@ -113,7 +136,7 @@ async function main() {
     assert.equal(await page.locator('[name=merchant]').inputValue(),'Corrected Store');
     assert.equal(await page.locator('[name=return_by]').inputValue(),'2026-10-15');
     await page.locator('[name=merchant]').fill('Edited Store');
-    await page.locator('[name=category]').selectOption('Home');
+    await page.locator('[name=category]').selectOption('cat-owner-a-4');
     await page.locator('[name=item]').fill('');
     await page.locator('[data-item-quantity]').first().fill('3');
     await page.evaluate(()=>window.__emit('TOKEN_REFRESHED'));
@@ -192,4 +215,5 @@ async function main() {
     console.log('Browser checks passed: editable tax/savings, complete spending pagination, unknown-value coverage, review, unchanged warranty, token refresh, save cleanup/retry, PDF preview, currency confirmation, timeout/manual entry, cancellation, file/account changes, and mobile layout.');
   } finally {await browser.close();await new Promise(resolve=>server.close(resolve));}
 }
-main().catch(error=>{console.error(error.stack);process.exitCode=1});
+module.exports={mockSdk};
+if(require.main===module)main().catch(error=>{console.error(error.stack);process.exitCode=1});

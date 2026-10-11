@@ -1,5 +1,6 @@
 import { cents, formatMoney } from './money.mjs';
 import { categories, validateItems } from './receipt-details.mjs';
+import { fallbackCategories, suggestedCategory } from './personalization.mjs';
 const warningText = {
   missing_tax: 'Tax was not readable; enter it if known, or leave it blank.',
   missing_savings: 'Discount savings were not readable; enter them if known, or leave them blank.',
@@ -11,7 +12,7 @@ const warningText = {
   non_usd: 'This receipt uses another currency. Enter and confirm an amount in USD.',
   unreadable: 'The receipt could not be read. Enter the details manually.'
 };
-export function mountReceiptEditor({ container, db, getUser, createSaveClient, onSaved, setStatus, receipt=null }) {
+export function mountReceiptEditor({ container, db, getUser, createSaveClient, onSaved, setStatus, receipt=null, getCategories=fallbackCategories }) {
   const owner = getUser()?.id;
   if(receipt && receipt.user_id!==owner) return {destroy(){}};
   container.innerHTML = `<div class="panel upload-panel"><div class="eyebrow">A NEW ADDITION</div><h2>Give it a home.</h2><p>Select a receipt, scan it if you like, then review the details before saving.</p>
@@ -132,12 +133,13 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
       fields.merchant.value = draft.merchant || ''; fields.item.value = draft.item || '';
       fields.amount.value = draft.total ?? ''; fields.purchased_on.value = draft.purchased_on || '';
       fields.tax_amount.value = draft.tax ?? ''; fields.savings_amount.value = draft.savings ?? '';
-      fields.category.value=categories.includes(draft.category)?draft.category:'';
+      const suggestion=suggestedCategory(getCategories(),draft.category);
+      fields.category.value=suggestion?.id||'';
       setItems(draft.line_items || []);
       reviewMoney();
       currencyConfirmation(draft.currency !== 'USD' || draft.warnings.some(w => ['non_usd', 'currency_unconfirmed'].includes(w)));
       const warnings = [...new Set(draft.warnings.map(w => warningText[w]).filter(Boolean))];
-      scanStatus.textContent = `Review every suggested detail before saving. ${warnings.join(' ')} ${result.remaining} scans left today.`;
+      scanStatus.textContent = `Review every suggested detail before saving. ${draft.category&&!suggestion?'The suggested category is archived or unavailable; choose a category. ':''}${warnings.join(' ')} ${result.remaining} scans left today.`;
       scanButton.textContent = 'Scan again';
     } catch (error) {
       if (current() && attempt === version) scanStatus.textContent = signal.aborted ? 'The scan timed out or was canceled. Retry or enter details manually.' : error.message;
@@ -158,6 +160,10 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
     if(!fields.item.value.trim()){setStatus('Enter an item summary or add individual items.');return}
     const values = new FormData(form), selectedFile = file;
     const changes={merchant:values.get('merchant').trim(),item:values.get('item').trim(),amount:values.get('amount'),purchased_on:values.get('purchased_on'),tax_amount:values.get('tax_amount')||null,savings_amount:values.get('savings_amount')||null,warranty_ends:values.get('warranty_ends')||null,return_by:values.get('return_by')||null,category:values.get('category')||null,line_items:lineItems};
+    const picked=getCategories().find(c=>c.id===values.get('category'));
+    changes.category=picked?.builtin_key||null;
+    if(picked&&!picked.legacy)changes.category_id=picked.id;
+    else if(!getCategories().some(c=>c.legacy))changes.category_id=null;
     if([changes.warranty_ends,changes.return_by].some(date=>date && date<changes.purchased_on)){setStatus('Deadlines cannot be before the purchase date.');return}
     saving = true; controls(); setStatus('Saving receipt…');
     let storage, path, uploaded = false, saved = false;
@@ -197,8 +203,17 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
     for(const name of ['merchant','item','amount','tax_amount','savings_amount','purchased_on','warranty_ends','return_by','category'])fields[name].value=receipt[name]??'';
     setItems(receipt.line_items||[]);reviewMoney();
   }
+  function updateCategories(initial=false){
+    const previous=initial?(receipt?.category_id||receipt?.category||''):fields.category.value;
+    const matched=getCategories().find(c=>c.id===previous||c.builtin_key===previous);
+    const chosen=matched&&(!matched.archived||receipt?.category_id===matched.id||receipt?.category===matched.builtin_key)?matched.id:'';
+    const select=fields.category;select.replaceChildren(new Option('Uncategorized',''));
+    for(const category of getCategories().filter(c=>!c.archived||c.id===chosen))select.add(new Option(category.name+(category.archived?' (archived)':''),category.id));
+    select.value=chosen;
+  }
+  updateCategories(true);
   controls();
   container.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth', block: 'start' });
   (receipt?fields.merchant:fields.file).focus({ preventScroll: true });
-  return { destroy };
+  return { destroy, updateCategories };
 }

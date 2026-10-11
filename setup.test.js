@@ -17,7 +17,7 @@ test('only public assets are served; secret and traversal routes are blocked', a
     }).on('error', reject);
   });
   try {
-    for (const route of ['/', '/index.html', '/app.js', '/styles.css', '/app.js?v=1']) {
+    for (const route of ['/', '/index.html', '/app.js', '/styles.css', '/app.js?v=1', '/vault-settings.js', '/personalization.mjs']) {
       assert.equal((await request(route)).status, 200);
     }
     for (const route of ['/.env.local', '/%2eenv.local', '/.env.example', '/server.js', '/openai-config.js', '/package.json', '/node_modules/dotenv/package.json', '/../.env.local', '/%2e%2e%2f.env.local', '/..%5c.env.local']) {
@@ -27,7 +27,7 @@ test('only public assets are served; secret and traversal routes are blocked', a
     assert.equal((await request('/')).status, 200);
     const secret = loadConfig().apiKey;
     if (secret) {
-      for (const asset of ['index.html', 'app.js', 'styles.css']) {
+      for (const asset of ['index.html', 'app.js', 'styles.css', 'vault-settings.js', 'personalization.mjs', 'receipt-editor.js']) {
         assert.equal(fs.readFileSync(path.join(__dirname, asset), 'utf8').includes(secret), false);
       }
     }
