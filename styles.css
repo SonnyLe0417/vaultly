@@ -35,3 +35,5 @@ button:focus-visible,a:focus-visible,.receipt-summary:focus-visible{outline:3px 
 @media(max-width:760px){.vault-form select{font-size:16px}.item-editor{padding:16px}.item-editor-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.item-editor-row label:first-child{grid-column:1/-1}.item-editor-row button{grid-column:1/-1;justify-self:end}.reminder-panel{padding:22px}.reminder-list li{gap:12px}.reminder-list .filter-button{padding:10px 12px}}
 @media(prefers-reduced-motion:reduce){.tab-enter>.reminder-panel{animation:none!important}}
 .item-editor-row{grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr)) auto}@media(max-width:1050px){.item-editor-row{grid-template-columns:repeat(2,minmax(0,1fr))}.item-editor-row label:first-child{grid-column:1/-1}.item-editor-row button{justify-self:end}}@media(max-width:760px){.item-editor-row button{grid-column:auto}}
+/* Keep USD confirmation visible only when a scan needs currency confirmation. */
+.confirmation.hidden{display:none!important}
