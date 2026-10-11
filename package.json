@@ -1,0 +1,25 @@
+{
+  "name": "receipt-warranty-vault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A mobile-friendly receipt and warranty tracking prototype.",
+  "scripts": {
+    "start": "node server.js",
+    "check:openai": "node check-openai.js",
+    "test": "node --test",
+    "fixtures": "node scripts/create-fixtures.cjs",
+    "evaluate:scans": "node scripts/evaluate-scans.cjs",
+    "test:browser": "node scripts/browser-check.cjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.117.3",
+    "busboy": "1.6.0",
+    "dotenv": "18.0.7",
+    "openai": "7.32.0",
+    "pdf-lib": "1.17.1",
+    "sharp": "0.35.5"
+  },
+  "devDependencies": {
+    "playwright": "1.64.0"
+  }
+}

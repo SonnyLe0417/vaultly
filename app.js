@@ -1,0 +1,81 @@
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.8';
+import { mountReceiptEditor } from './receipt-editor.js';
+const db = createClient('https://tmhqnurgdlanqicfclvq.supabase.co','sb_publishable_yBiBlVtPnUWGC2Ruyh_Mcg_nk3CORqF');
+const shell=document.querySelector('.app-shell');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let user=null, records=[], view='dashboard', generation=0;
+let editor=null;
+document.querySelector('#modalBackdrop')?.remove();
+document.querySelector('#toast')?.remove();
+
+
+const icons = {
+receipt:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z"/><path d="M9 8h6M9 12h6"/></svg>',
+grid:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
+clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>',
+shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6l8-3Z"/><path d="m8 12 3 3 5-6"/></svg>',
+wallet:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="6" width="18" height="14" rx="3"/><path d="m5 6 12-3v3M16 12h5v4h-5z"/></svg>'
+};
+const art = '<div class="hero-art" aria-hidden="true"><span class="spark">✦</span><span class="spark second">✦</span><div class="paper"><b>THE GOOD STUFF</b><small>A LITTLE PROOF. A LOT OF PEACE.</small><i></i><i></i><i></i><strong>All yours. ✓</strong><div class="barcode">||| || ||| ||| | ||</div></div><div class="seal">✓</div></div>';
+const money=v=>new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2}).format(v);
+function dateLabel(value){return new Date(value+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+
+function status(message){const el=document.querySelector('#status');if(el)el.textContent=message}
+function authScreen(){
+ editor?.destroy();editor=null;
+ shell.innerHTML=`<main class="auth-main"><section class="auth-story"><div class="brand"><span class="brand-mark">v</span>vaultly<span style="color:#a68bcf">.</span></div><div class="eyebrow">LESS CLUTTER. MORE PEACE OF MIND.</div><h2>Your purchases.<br>Your proof.<br><em>All together.</em></h2><p>A happy little home for your receipts, warranties, and everything worth keeping.</p>${art}</section><section class="auth-login"><div class="eyebrow">YOUR PERSONAL VAULT</div><h1>Welcome home.</h1><p>Log in or create an account.<br>Your paper trail deserves a better place.</p><form id="auth" class="vault-form"><label>Email address<input name="email" type="email" placeholder="you@example.com" autocomplete="email" required></label><label>Password<input name="password" type="password" placeholder="At least 8 characters" autocomplete="current-password" minlength="8" required></label><div class="vault-actions"><button class="add-button" type="submit">Log in to your vault <span>→</span></button><button class="filter-button" type="submit" value="signup">New here? Create an account</button></div></form><p id="status" class="vault-status" role="status"></p><div class="auth-small">A little organization. A lot of peace of mind.<br>Your receipts are private to your account.</div></section></main>`;
+ document.querySelector('#auth').onsubmit=async e=>{
+ e.preventDefault();const f=e.currentTarget, signup=e.submitter.value==='signup';const inputs=new FormData(f);
+ f.querySelectorAll('button').forEach(b=>b.disabled=true);status(signup?'Creating account…':'Signing in…');
+ try{const credentials={email:inputs.get('email'),password:inputs.get('password')};
+ const {data,error}=signup?await db.auth.signUp(credentials):await db.auth.signInWithPassword(credentials);
+ if(error)throw error;
+ if(signup&&!data.session)status('Check your email to confirm your account, then return here and log in.');
+ }catch(err){status(err.message)}finally{f.querySelectorAll('button').forEach(b=>b.disabled=false)}
+ };
+}
+function render(){
+ editor?.destroy();editor=null;
+ if(!user){authScreen();return}
+ const selected=view==='warranties'?records.filter(r=>r.warranty_ends):records;
+ const total=records.reduce((sum,r)=>sum+Number(r.amount),0);
+ const today=new Date().toLocaleDateString('en-CA');const cutoff=new Date();cutoff.setDate(cutoff.getDate()+30);const soon=cutoff.toLocaleDateString('en-CA');
+ shell.innerHTML=`<aside class="sidebar"><div class="brand"><span class="brand-mark">v</span>vaultly<span style="color:#a68bcf">.</span></div><p class="side-caption">YOUR SPACE</p><nav>${[['dashboard','grid','Overview'],['receipts','receipt','My receipts'],['warranties','clock','Warranties']].map(([id,icon,label])=>`<button data-view="${id}" class="nav-item ${view===id?'active':''}">${icons[icon]} ${label}${id==='receipts'?'<b>'+records.length+'</b>':''}</button>`).join('')}</nav><div class="sidebar-bottom"><div class="side-note"><span>✦</span><h3>Future you says thanks.</h3><p>One saved receipt today.<br>One less headache tomorrow.</p></div><div class="account"><div class="avatar">${esc(user.email?.slice(0,2).toUpperCase())}</div><div><b>My personal vault</b><small>${esc(user.email)}</small></div></div></div></aside><main class="vault-main"><header class="vault-header"><div><div class="eyebrow">${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</div><h1>${view==='dashboard'?'A little more organized. ✦':view==='receipts'?'Your paper trail.':'Peace of mind, on watch.'}</h1></div><div class="header-buttons"><button id="logout" class="filter-button">Log out</button><button id="add" class="add-button">＋ Add receipt</button></div></header><p id="status" class="vault-status" role="status"></p><section id="upload"></section>${view==='dashboard'?`<section class="hero"><div><div class="eyebrow">✦ KEEP THE GOOD THINGS COVERED</div><h2>Everything you own,<br><em>beautifully kept.</em></h2><p>Receipts in their place. Warranties in sight.<br>More room for the things you actually love.</p><button id="heroAdd" class="hero-link">Give a receipt a home &nbsp; →</button></div>${art}</section>`:''}<section class="stats-grid"><article class="stat-card"><div class="stat-icon lilac">${icons.receipt}</div><div><small>RECEIPTS SAVED</small><strong>${records.length}</strong><p>Your purchases, together</p></div></article><article class="stat-card"><div class="stat-icon peach">${icons.wallet}</div><div><small>TRACKED VALUE</small><strong>${money(total)}</strong><p>Across your saved receipts</p></div></article><article class="stat-card"><div class="stat-icon sage">${icons.shield}</div><div><small>EXPIRING SOON</small><strong>${records.filter(r=>r.warranty_ends&&r.warranty_ends>=today&&r.warranty_ends<=soon).length}</strong><p>In the next 30 days</p></div></article></section><section class="panel collection"><div class="section-heading"><div><h2>${view==='warranties'?'Warranty watch':view==='receipts'?'My receipts':'Your latest keepsakes'}</h2><p>${view==='warranties'?'A little attention now. Fewer surprises later.':'Every purchase has a story. Keep the proof.'}</p></div><input id="search" class="search-input" placeholder="⌕  Search merchant or item" aria-label="Search merchant or item"></div><div id="list"></div></section><footer class="footer-note"><span>${icons.shield} Private to your account</span><span>A little order. A lot of calm. ✦</span></footer></main>`;
+ document.querySelector('#logout').onclick=async()=>{const {error}=await db.auth.signOut();if(error)status(error.message)};
+ document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{view=b.dataset.view;render()});
+ document.querySelector('#add').onclick=uploadForm;
+ document.querySelector('#heroAdd')?.addEventListener('click',uploadForm);
+ function list(term=''){
+ document.querySelector('#list').innerHTML=selected.filter(r=>(r.merchant+' '+r.item).toLowerCase().includes(term.toLowerCase())).map(r=>`<article class="receipt-card"><div class="stat-icon lilac">${icons.receipt}</div><div class="item-info"><h3>${esc(r.item)}</h3><p>${esc(r.merchant)} · ${dateLabel(r.purchased_on)}</p>${r.warranty_ends?`<span class="warranty-tag ${r.warranty_ends<today?'expired':''}">${r.warranty_ends<today?'Warranty ended':'Covered until'} ${dateLabel(r.warranty_ends)}</span>`:''}</div><strong>${money(Number(r.amount))}</strong><button class="filter-button" data-open="${esc(r.id)}">View receipt ↗</button></article>`).join('')||`<div class="empty-state"><div class="empty-icon">${icons[view==='warranties'?'shield':'receipt']}</div><h3>${term?'Nothing here just yet.':view==='warranties'?'A little peace of mind awaits.':'Your vault is a blank canvas.'}</h3><p>${term?'Try another merchant or item name.':view==='warranties'?'Add a receipt with a warranty end date to keep its coverage in sight.':'That coffee machine. Those new headphones. Give your first receipt a happy little home.'}</p>${term?'':'<button data-empty-add class="add-button">＋ Save your first receipt</button>'}</div>`;
+ }
+ list();document.querySelector('#search').oninput=e=>list(e.target.value);
+ document.querySelector('#list').onclick=async e=>{
+ if(e.target.closest('[data-empty-add]')){uploadForm();return}
+ const id=e.target.dataset.open;if(!id)return;const row=records.find(r=>r.id===id);if(!row)return;
+ const {data,error}=await db.storage.from('receipts').createSignedUrl(row.file_path,60);
+ if(error){status(error.message);return}
+ const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener';link.textContent='Open receipt (link expires in 60 seconds)';
+ const s=document.querySelector('#status');s.replaceChildren(link);
+ };
+}
+function uploadForm(){
+ editor?.destroy();
+ editor=mountReceiptEditor({
+  container:document.querySelector('#upload'),db,getUser:()=>user,
+  createSaveClient:token=>createClient('https://tmhqnurgdlanqicfclvq.supabase.co','sb_publishable_yBiBlVtPnUWGC2Ruyh_Mcg_nk3CORqF',{global:{headers:{Authorization:`Bearer ${token}`}},auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}}),
+  onSaved:load,setStatus:status
+ });
+}
+async function load(){
+ const current=++generation, owner=user?.id;if(!owner)return;
+ const {data,error}=await db.from('receipts').select('*').eq('user_id',owner).order('created_at',{ascending:false});
+ if(current!==generation||user?.id!==owner)return;
+ records=data||[];render();if(error)status('Could not load receipts: '+error.message);
+}
+async function sessionChanged(session){
+ const next=session?.user||null;if(next&&user?.id===next.id){user=next;return}
+ generation++;user=next;records=[];
+ if(!user){render();return}render();status('Loading receipts…');await load();
+}
+db.auth.onAuthStateChange((_event,session)=>{setTimeout(()=>sessionChanged(session),0)});
+authScreen();

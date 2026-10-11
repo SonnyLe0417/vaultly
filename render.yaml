@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: vaultly
+    runtime: node
+    plan: free
+    region: oregon
+    buildCommand: npm ci && npm test
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_VERSION
+        value: 24.14.1
+      - key: OPENAI_MODEL
+        value: gpt-6-luna
+      - key: SCAN_ENABLED
+        value: "false"
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: BETA_SCAN_USER_IDS
+        sync: false

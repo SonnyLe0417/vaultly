@@ -1,0 +1,296 @@
+[
+  {
+    "filename": "receipt-01.png",
+    "mime": "image/png",
+    "expected": {
+      "merchant": "Synthetic Store 1",
+      "total": "24.50",
+      "purchased_on": "2026-09-01",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-02.jpg",
+    "mime": "image/jpeg",
+    "expected": {
+      "merchant": "Synthetic Store 2",
+      "total": "25.50",
+      "purchased_on": "2026-09-02",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-03.webp",
+    "mime": "image/webp",
+    "expected": {
+      "merchant": "Synthetic Store 3",
+      "total": "26.50",
+      "purchased_on": "2026-09-03",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-04.pdf",
+    "mime": "application/pdf",
+    "expected": {
+      "merchant": "Synthetic Store 4",
+      "total": "27.50",
+      "purchased_on": "2026-09-04",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-05.png",
+    "mime": "image/png",
+    "expected": {
+      "merchant": "Synthetic Store 5",
+      "total": "28.50",
+      "purchased_on": "2026-09-05",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-06.jpg",
+    "mime": "image/jpeg",
+    "expected": {
+      "merchant": "Synthetic Store 6",
+      "total": "29.50",
+      "purchased_on": "2026-09-06",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-07.webp",
+    "mime": "image/webp",
+    "expected": {
+      "merchant": "Synthetic Store 7",
+      "total": "30.50",
+      "purchased_on": "2026-09-07",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-08.pdf",
+    "mime": "application/pdf",
+    "expected": {
+      "merchant": "Synthetic Store 8",
+      "total": "31.50",
+      "purchased_on": "2026-09-08",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-09.png",
+    "mime": "image/png",
+    "expected": {
+      "merchant": "Synthetic Store 9",
+      "total": "32.50",
+      "purchased_on": "2026-09-09",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-10.jpg",
+    "mime": "image/jpeg",
+    "expected": {
+      "merchant": "Synthetic Store 10",
+      "total": "33.50",
+      "purchased_on": "2026-09-10",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-11.webp",
+    "mime": "image/webp",
+    "expected": {
+      "merchant": "Synthetic Store 11",
+      "total": "34.50",
+      "purchased_on": "2026-09-11",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-12.pdf",
+    "mime": "application/pdf",
+    "expected": {
+      "merchant": "Synthetic Store 12",
+      "total": "35.50",
+      "purchased_on": "2026-09-12",
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": null
+  },
+  {
+    "filename": "receipt-13.png",
+    "mime": "image/png",
+    "expected": {
+      "merchant": "Synthetic Store 13",
+      "total": "36.50",
+      "purchased_on": null,
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "ambiguous_date"
+  },
+  {
+    "filename": "receipt-14.jpg",
+    "mime": "image/jpeg",
+    "expected": {
+      "merchant": "Synthetic Store 14",
+      "total": "37.50",
+      "purchased_on": null,
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "ambiguous_date"
+  },
+  {
+    "filename": "receipt-15.webp",
+    "mime": "image/webp",
+    "expected": {
+      "merchant": "Synthetic Store 15",
+      "total": "38.50",
+      "purchased_on": null,
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "ambiguous_date"
+  },
+  {
+    "filename": "receipt-16.pdf",
+    "mime": "application/pdf",
+    "expected": {
+      "merchant": "Synthetic Store 16",
+      "total": "39.50",
+      "purchased_on": null,
+      "currency": "USD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "ambiguous_date"
+  },
+  {
+    "filename": "receipt-17.png",
+    "mime": "image/png",
+    "expected": {
+      "merchant": "Synthetic Store 17",
+      "total": null,
+      "purchased_on": "2026-09-17",
+      "currency": "CAD"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "non_usd"
+  },
+  {
+    "filename": "receipt-18.jpg",
+    "mime": "image/jpeg",
+    "expected": {
+      "merchant": "Synthetic Store 18",
+      "total": null,
+      "purchased_on": "2026-09-18",
+      "currency": "EUR"
+    },
+    "items": [
+      "Headphones",
+      "USB Cable"
+    ],
+    "warning": "non_usd"
+  },
+  {
+    "filename": "receipt-19.webp",
+    "mime": "image/webp",
+    "expected": {
+      "merchant": null,
+      "total": null,
+      "purchased_on": null,
+      "currency": null
+    },
+    "items": [],
+    "warning": "unreadable"
+  },
+  {
+    "filename": "receipt-20.pdf",
+    "mime": "application/pdf",
+    "expected": {
+      "merchant": null,
+      "total": null,
+      "purchased_on": null,
+      "currency": null
+    },
+    "items": [],
+    "warning": "unreadable"
+  }
+]

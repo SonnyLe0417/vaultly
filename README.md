@@ -1,0 +1,37 @@
+# Vaultly
+
+Vaultly stores private receipts and user-entered warranty dates. Its optional GPT-6 Luna scan suggests merchant, item summary, USD total, and purchase date for review before saving. Scheduled warranty reminders are not implemented.
+
+## Local development
+
+Requires Node.js 24.14.1. Run `npm ci`, then `npm start` and open http://localhost:3000. Authentication and receipt storage use Supabase project `tmhqnurgdlanqicfclvq`. The browser uses only its publishable key. The server uses a separate Supabase secret exclusively for scan quota functions.
+
+The server reads `.env.local`; existing process environment variables take precedence. `.env.example` lists supported variables. Set `SCAN_ENABLED=true`, add eligible account UUIDs to `BETA_SCAN_USER_IDS`, and supply `OPENAI_API_KEY` and `SUPABASE_SECRET_KEY` privately. Never commit or paste secrets in chat. The separate hosted OpenAI key is staged in ignored `.env.beta.local`; the app does not load that file automatically. Both setup keys were created with three-day lifetimes, so verify access before testing or deployment and rotate through the secure Platform setup flow.
+
+Manual receipt entry remains available when scanning is disabled, keys are missing, quota storage is unavailable, or a scan fails. Clicking Scan sends the selected file to OpenAI. `store:false` disables response storage but is not a promise that all provider retention is eliminated.
+
+## Scanning contract
+
+`POST /api/receipts/scan` requires `Authorization: Bearer <Supabase access token>` and multipart form data containing exactly one `file`. It accepts JPEG, PNG, WebP, and unencrypted PDFs up to 10 MB; images are limited to 20 megapixels and PDFs to three pages. User identity is verified by Supabase Auth, and only allowlisted account IDs can scan.
+
+The JSON success response contains `draft` (merchant, item, total, purchased_on, currency, warnings), `remaining`, `reset_at`, and `request_id`. Uncertain fields are null. Currency outside confirmed USD clears the amount and requires manual USD confirmation. Error responses contain a sanitized `error.code`, `error.message`, and request ID, with reset metadata for quotas. No warranty field is inferred. Receipt bytes and drafts are never stored by the scan endpoint.
+
+The additive migration in `supabase/migrations` creates server-only quota tables/functions without changing receipt storage or ownership policies. Limits are 10 submitted scans per user and 100 app-wide per UTC day, one active scan per user, and three app-wide. Leases expire after 90 seconds. Requests invalidated before OpenAI submission are released; submitted failures count. A server crash between reservation and submission conservatively retains a count until the next day. Quota reservations are serialized through a PostgreSQL advisory transaction lock. No fallback to memory limits is allowed.
+
+## Verification
+
+- `npm test`: server, validation, authenticated routing, secret-file access, and error-handling tests with mocked upstream services.
+- `npm run test:browser`: headless Edge checks of the real app with mocked auth/storage and scanning. Requires Microsoft Edge; these tests use synthetic receipts and do not touch user data.
+- `npm run check:openai`: authentication and configured model visibility without inference.
+- `npm run fixtures`: generates 20 labeled synthetic images and PDFs.
+- `npm run evaluate:scans`: live GPT-6 Luna extraction evaluation using the beta key. The persistent ledger in ignored `output/extraction-report.json` caps the run at 50 calls and $1 estimated usage, reserving $0.02 before each call. Unknown failed usage retains its reservation. It stops on provider failure, with no automatic retry; use `-- --retry-failed` only for an intentional retry under the same ledger.
+
+The synthetic gate requires 95% exact accuracy on clearly readable merchant, total, and date fields, all expected ambiguity/currency warnings, and correct item summaries. Passing synthetic tests does not establish accuracy on all real-world receipts. Do not invite testers until deployed authentication, scan, review, save, and ownership checks also pass.
+
+## Render beta deployment
+
+The private source repository is https://github.com/SonnyLe0417/vaultly. `render.yaml` provisions a free Node web service with `npm ci && npm test`, `npm start`, Node 24.14.1, and `/healthz`. The service binds `0.0.0.0:$PORT`. Auto-deploy is off and scanning starts disabled.
+
+Connect Render to the private GitHub repository, deploy the Blueprint, and supply the separate hosted OpenAI key, Supabase server secret, and the authorized beta account IDs via Render environment secrets. Set `SCAN_ENABLED=true` only when release checks pass. Never put secrets in the Blueprint. In Supabase Authentication URL Configuration, use the deployed HTTPS Site URL and allow both the deployed origin and localhost callbacks. The first free-tier request after 15 idle minutes may take about a minute to wake the service; show this expectation to beta testers.
+
+To stop scanning, set `SCAN_ENABLED=false` and restart/redeploy. Manual receipts remain available. Roll back to a previously tested Render deploy if necessary; the additive migration may remain. Check logs for sanitized statuses, duration, token usage, and estimated cost. Do not log receipts, extracted fields, tokens, or keys.
