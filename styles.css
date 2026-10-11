@@ -13,6 +13,20 @@ body{background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
 .side-caption,.eyebrow{color:var(--muted)}.nav-item{color:var(--muted);border-radius:12px}.nav-item:hover{background:var(--surface-soft);transform:none}.nav-item.active{background:var(--accent-soft);color:var(--purple)}.side-note{background:var(--surface-soft);border-color:var(--line)}.side-note p,.account small{color:var(--muted)}.avatar{background:var(--accent-soft);color:var(--muted)}
 .vault-header h1{font-size:32px;letter-spacing:-.8px}.panel,.stat-card{background:var(--paper);border-color:var(--line);box-shadow:0 4px 24px var(--shadow-color)}.panel{border-radius:22px}.collection,.spending-panel{padding:30px}.stat-card{border-radius:18px;padding:24px;gap:18px}.stat-card small{color:var(--muted);letter-spacing:1.1px}.stat-card p{color:var(--muted);font-size:11px;line-height:1.5}.stat-card strong{color:var(--ink)}.lilac{background:var(--accent-soft);color:var(--purple)}.peach{background:var(--warning-soft);color:var(--warning)}.sage{background:var(--success-soft);color:var(--success)}
 .hero{background:linear-gradient(115deg,var(--accent-soft) 0%,var(--surface-soft) 55%,var(--line) 100%);border-color:var(--line);padding:40px;border-radius:24px}.hero h2 em{color:var(--purple)}.hero p,.hero .eyebrow{color:var(--muted)}.hero-link{color:var(--purple)}.paper{box-shadow:8px 14px 25px var(--shadow-color)}.seal{background:var(--success);border-color:var(--success-soft)}.spark{color:var(--muted)}.spark.second{color:var(--muted)}
+
+/* Let the workspace grow with the display, while keeping very wide layouts readable. */
+@media(min-width:1501px){
+ .vault-main{width:100%;max-width:none!important;padding:34px clamp(32px,3vw,64px) 34px clamp(274px,calc(240px + 2vw),350px)!important}
+ .sidebar{width:240px}
+ .vault-main>:not(.settings-drawer){width:100%;max-width:2200px;margin-left:auto;margin-right:auto}
+ .dashboard-grid{gap:clamp(20px,1.4vw,28px)}
+}
+@media(min-width:761px) and (max-width:980px){
+ .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{gap:12px;padding:24px}
+ .hero h2{font-size:30px}
+ .hero-art{width:130px;transform:scale(.68);transform-origin:center right;margin-right:-12px}
+}
 button{transition:background .18s,box-shadow .18s,transform .18s}button:hover{transform:translateY(-1px)}button:disabled:hover{transform:none}.add-button{background:linear-gradient(135deg,var(--purple),var(--purple));border:1px solid var(--purple);box-shadow:0 4px 10px var(--shadow-color),inset 0 1px 0 var(--shadow-color);border-radius:12px;padding:13px 20px;font-weight:600}.add-button:hover:not(:disabled){background:linear-gradient(135deg,var(--purple),var(--purple));box-shadow:0 6px 16px var(--shadow-color)}.filter-button{background:var(--paper);border-color:var(--line);color:var(--muted);border-radius:11px;padding:12px 16px}.filter-button:hover:not(:disabled){background:var(--surface-soft);border-color:var(--muted)}.add-button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none}
 button:focus-visible,a:focus-visible,.receipt-summary:focus-visible{outline:3px solid var(--focus);outline-offset:4px}.section-heading h2{font-size:25px}.section-heading p{color:var(--muted);font-size:12px;line-height:1.6}.search-input{background:var(--surface-soft);border-color:var(--line);border-radius:12px;color:var(--ink);font-size:12px;padding:13px 15px}.search-input::placeholder{color:var(--muted)}.search-input:focus{border-color:var(--focus);box-shadow:0 0 0 3px var(--accent-soft)}
 .receipt-card{border-color:var(--line);padding:22px 0}.receipt-summary{border-radius:12px;padding:6px 0}.receipt-summary h3{font-size:15px}.receipt-card p{color:var(--muted);font-size:12px;line-height:1.6}.receipt-card strong{font-size:15px}.receipt-expand{color:var(--purple)}.receipt-items{font-size:14px;line-height:2}.receipt-details h4{color:var(--muted);font-size:11px;letter-spacing:1.2px;text-transform:uppercase}.warranty-tag{background:var(--success-soft);color:var(--success)}.warranty-tag.expired{background:var(--danger-soft);color:var(--danger)}.footer-note{color:var(--muted)}
