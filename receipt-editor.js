@@ -20,7 +20,7 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
       <p id="scanStatus" class="vault-status" role="status" aria-live="polite"></p>
       <div class="form-grid">
         <label>Merchant<input name="merchant" maxlength="200" required></label>
-        <label>Item summary<input name="item" maxlength="200" required></label>
+        <label>Items<textarea name="item" maxlength="200" rows="4" placeholder="One item per line" required></textarea><small>Put each purchased item on its own line.</small></label>
         <label>Final amount (USD)<input name="amount" type="number" min="0" max="9999999999.99" step="0.01" required></label>
         <label>Tax included in final amount (USD, optional)<input name="tax_amount" type="number" min="0" max="9999999999.99" step="0.01"><small>Leave blank if unknown. Enter 0 only when confirmed tax-free.</small></label>
         <label>Discounts / coupons saved (USD, optional)<input name="savings_amount" type="number" min="0" max="9999999999.99" step="0.01"><small>Use the receipt's stated savings; don't subtract this from the final amount again.</small></label>
@@ -47,7 +47,7 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
     scanButton.disabled = !file || scanning || saving;
     saveButton.disabled = scanning || saving;
     stopButton.classList.toggle('hidden', !scanning);
-    for (const input of form.querySelectorAll('input')) input.disabled = saving || (scanning && input.name !== 'file');
+    for (const input of form.querySelectorAll('input, textarea')) input.disabled = saving || (scanning && input.name !== 'file');
     form.querySelector('#manualReceipt').disabled = saving;
     form.setAttribute('aria-busy', String(scanning || saving));
   }

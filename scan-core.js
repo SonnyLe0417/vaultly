@@ -89,7 +89,7 @@ function responseRequest(file) {
     ? { type: 'input_file', filename: 'receipt.pdf', file_data: data, detail: 'high' }
     : { type: 'input_image', image_url: data, detail: 'high' };
   return {
-    model: 'gpt-6-luna', instructions: instructions + financialInstructions, store: false, reasoning: { effort: 'low' }, max_output_tokens: 2000,
+    model: 'gpt-6-luna', instructions: instructions + financialInstructions + ' Write the item field with one readable purchased item per line, separated by newline characters, without bullet prefixes. Keep the entire item field within 200 characters. Do not invent item prices or quantities.', store: false, reasoning: { effort: 'low' }, max_output_tokens: 2000,
     input: [{ role: 'user', content: [{ type: 'input_text', text: 'Extract the receipt details for review.' }, content] }],
     text: { format: { type: 'json_schema', name: 'receipt_draft', strict: true, schema } }
   };

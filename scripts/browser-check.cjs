@@ -34,7 +34,7 @@ async function main() {
   let scenario = 'success', delay = 0;
   await page.route('**/api/receipts/scan', async route => {
     if (delay) await new Promise(resolve => setTimeout(resolve, delay));
-    const draft = {merchant:'Synthetic Store 1',item:'Headphones and USB Cable',total:'24.50',tax:'1.50',savings:'2.00',purchased_on:'2026-09-01',currency:'USD',warnings:[]};
+    const draft = {merchant:'Synthetic Store 1',item:'Headphones\nUSB Cable',total:'24.50',tax:'1.50',savings:'2.00',purchased_on:'2026-09-01',currency:'USD',warnings:[]};
     if (scenario==='currency') {draft.total=draft.tax=draft.savings=null;draft.currency='CAD';draft.warnings=['non_usd'];}
     try { await route.fulfill({status:scenario==='error'?504:200,json:scenario==='error'?{error:{code:'timeout',message:'The scan timed out. Retry or enter details manually.'}}:{draft,remaining:9}}); }
     catch { /* canceled browser requests intentionally discard their result */ }
@@ -69,6 +69,21 @@ async function main() {
     assert.equal(await page.evaluate(()=>window.__test.records[0].savings_amount),'2.00');
     assert.ok((await page.locator('.money-stats').innerText()).includes('$1.25'));
     assert.ok((await page.locator('.money-table').innerText()).includes('September 2026'));
+    const card=page.locator('details.receipt-card').first();
+    assert.equal(await card.evaluate(el=>el.open),false);
+    assert.equal(await card.locator('h3').textContent(),'Corrected Store');
+    assert.equal(await card.locator('.receipt-total').textContent(),'$24.50');
+    await card.locator('summary').click();
+    assert.equal(await card.evaluate(el=>el.open),true);
+    assert.deepEqual(await card.locator('li').allTextContents(),['Headphones','USB Cable']);
+    assert.equal(await card.getByRole('button',{name:'View receipt'}).isVisible(),true);
+    fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
+    await page.locator('.collection').screenshot({path:path.join(__dirname,'..','output','receipt-expanded.png')});
+    await card.locator('summary').focus();await page.keyboard.press('Enter');
+    assert.equal(await card.evaluate(el=>el.open),false);
+    await page.locator('#search').fill('USB');assert.equal(await page.locator('.receipt-card').count(),1);
+    await page.locator('#search').fill('missing product');assert.equal(await page.locator('.receipt-card').count(),0);
+    await page.locator('#search').fill('');
     await page.locator('#add').click();
     await page.locator('[name=file]').setInputFiles(path.join(__dirname,'..','fixtures','receipt-04.pdf'));
     assert.equal(await page.locator('#receiptPreview a').count(),1);
@@ -107,6 +122,11 @@ async function main() {
     await page.evaluate(()=>window.__emit('SIGNED_IN','owner-b'));
     await page.waitForFunction(()=>document.querySelectorAll('.receipt-card').length===0);
     await page.setViewportSize({width:390,height:844});
+    await page.evaluate(()=>window.__emit('SIGNED_IN','owner-a'));
+    await page.waitForFunction(()=>document.querySelectorAll('.receipt-card').length===1);
+    await page.locator('.receipt-summary').click();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.locator('.collection').screenshot({path:path.join(__dirname,'..','output','receipt-mobile.png')});
     await page.locator('#add').click();await page.locator('[name=file]').setInputFiles(image);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
