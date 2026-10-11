@@ -42,8 +42,13 @@ async function main() {
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.locator('#add').waitFor(); await page.locator('#add').click();
+    fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
+    await page.locator('.receipt-picker input').focus();
+    assert.equal(await page.locator('.receipt-picker').evaluate(el=>el.matches(':focus-within')),true);
+    await page.locator('.upload-panel').screenshot({path:path.join(__dirname,'..','output','premium-upload.png')});
     const image=path.join(__dirname,'..','fixtures','receipt-01.png');
     await page.locator('[name=file]').setInputFiles(image);
+    assert.equal(await page.locator('#receiptFileName').textContent(),'receipt-01.png');
     await page.locator('[name=warranty_ends]').fill('2027-09-01');
     await page.locator('#scanReceipt').click();
     await page.waitForFunction(()=>document.querySelector('[name=merchant]').value==='Synthetic Store 1');
@@ -69,6 +74,7 @@ async function main() {
     assert.equal(await page.evaluate(()=>window.__test.records[0].savings_amount),'2.00');
     assert.ok((await page.locator('.money-stats').innerText()).includes('$1.25'));
     assert.ok((await page.locator('.money-table').innerText()).includes('September 2026'));
+    await page.screenshot({path:path.join(__dirname,'..','output','premium-dashboard.png'),fullPage:true});
     const card=page.locator('details.receipt-card').first();
     assert.equal(await card.evaluate(el=>el.open),false);
     assert.equal(await card.locator('h3').textContent(),'Corrected Store');
@@ -127,7 +133,10 @@ async function main() {
     await page.locator('.receipt-summary').click();
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     await page.locator('.collection').screenshot({path:path.join(__dirname,'..','output','receipt-mobile.png')});
-    await page.locator('#add').click();await page.locator('[name=file]').setInputFiles(image);
+    await page.locator('#add').click();
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
+    await page.locator('.upload-panel').screenshot({path:path.join(__dirname,'..','output','premium-upload-mobile.png')});
+    await page.locator('[name=file]').setInputFiles(image);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     fs.mkdirSync(path.join(__dirname,'..','output'),{recursive:true});
     await page.screenshot({path:path.join(__dirname,'..','output','mobile-review.png'),fullPage:true});

@@ -13,7 +13,7 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
   const owner = getUser()?.id;
   container.innerHTML = `<div class="panel upload-panel"><div class="eyebrow">A NEW ADDITION</div><h2>Give it a home.</h2><p>Select a receipt, scan it if you like, then review the details before saving.</p>
     <form id="save" class="vault-form">
-      <label>Receipt file (JPEG, PNG, WebP or PDF; maximum 10 MB)<input name="file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required></label>
+      <div class="receipt-file-field"><span class="file-field-label">Receipt file</span><label class="receipt-picker"><input name="file" aria-label="Receipt file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><span class="picker-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 3h7l4 4v14H6V3h1Z"/><path d="M14 3v5h4M9 12h6M9 16h6"/></svg></span><span class="picker-copy"><strong id="receiptFileName" aria-live="polite">Choose your receipt</strong><span>JPEG, PNG, WebP or PDF · Up to 10 MB</span></span><span class="picker-button" aria-hidden="true">Browse files <span>↗</span></span></label></div>
       <div id="receiptPreview" class="receipt-preview"></div>
       <p class="scan-notice">Clicking Scan sends this file to OpenAI to suggest receipt details. You can enter details manually instead. Canceling after submission may still use a scan allowance.</p>
       <div class="vault-actions"><button id="scanReceipt" class="add-button" type="button" disabled>Scan receipt</button><button id="stopScan" class="filter-button hidden" type="button">Cancel scan</button><button id="manualReceipt" class="filter-button" type="button">Enter manually</button></div>
@@ -67,6 +67,7 @@ export function mountReceiptEditor({ container, db, getUser, createSaveClient, o
     cancelScan();
     if (previewUrl) URL.revokeObjectURL(previewUrl);
     file = fields.file.files[0] || null;
+    form.querySelector('#receiptFileName').textContent = file?.name || 'Choose your receipt';
     scanStatus.textContent = '';
     for (const name of ['merchant', 'item', 'amount', 'tax_amount', 'savings_amount', 'purchased_on', 'warranty_ends']) fields[name].value = '';
     reviewMoney();
