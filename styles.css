@@ -89,3 +89,10 @@ a{color:var(--purple)}
 @keyframes drawer-arrive{from{opacity:.4;transform:translateX(25px)}to{opacity:1;transform:none}}
 @media(max-width:760px){.vault-header{flex-wrap:wrap;gap:15px}.header-buttons{flex-wrap:wrap}.header-buttons .filter-button{padding:10px;font-size:11px}.dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.dashboard-card .stat-card{padding:18px 14px}.dashboard-card .stat-card small{font-size:9px}.dashboard-card .stat-card p{font-size:11px}.settings-header,.settings-links,.settings-body,.settings-footer{padding-left:20px;padding-right:20px}.settings-intro{padding:0 20px}.settings-header h2{font-size:25px}.category-choice{grid-template-columns:1fr 1fr}.category-choice>input{grid-column:1/-1}.category-choice button{grid-column:1/-1;justify-self:start}}
 @media(prefers-reduced-motion:reduce){.settings-drawer,.tab-enter>.dashboard-grid{animation:none!important}}
+
+@media(min-width:761px) and (max-width:1050px){
+ .dashboard-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .hero{gap:12px;padding:24px}
+ .hero h2{font-size:30px}
+ .hero-art{width:130px;transform:scale(.68);transform-origin:center right;margin-right:-12px}
+}
